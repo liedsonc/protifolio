@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 type Milestone = {
   id: string;
@@ -59,62 +61,40 @@ export default function AboutPage() {
 
   const sectionsRef = useRef<(HTMLDivElement | null)[]>([]);
 
-  // Horizontal scroll handling: map vertical wheel to horizontal and compute progress/index
+  // GSAP ScrollTrigger: pin timeline, convert vertical scroll into horizontal progress
   useEffect(() => {
-    const el = trackRef.current;
-    if (!el) return;
+    if (typeof window === "undefined") return;
+    gsap.registerPlugin(ScrollTrigger);
+    const track = trackRef.current;
+    const container = containerRef.current;
+    if (!track || !container) return;
 
-    const onWheel = (e: WheelEvent) => {
-      // Only hijack scrolling on the About route
-      if (typeof window !== "undefined" && window.location.pathname !== "/about") return;
-      // Normalize wheel delta across browsers (Firefox uses lines/pages)
-      const useY = Math.abs(e.deltaY) >= Math.abs(e.deltaX);
-      let delta = useY ? e.deltaY : e.deltaX;
-      if (e.deltaMode === 1) delta *= 16; // lines -> pixels
-      if (e.deltaMode === 2) delta *= el.clientHeight; // pages -> pixels
-      if (delta !== 0) {
-        e.preventDefault();
-        el.scrollLeft += delta;
-      }
-    };
+    const totalScrollWidth = track.scrollWidth - track.clientWidth;
+    if (totalScrollWidth <= 0) return;
 
-    const onScroll = () => {
-      const max = Math.max(1, el.scrollWidth - el.clientWidth);
-      const ratio = el.scrollLeft / max;
-      // compute which panel is focused
-      const panelWidth = el.clientWidth;
-      const idx = Math.round(el.scrollLeft / Math.max(1, panelWidth));
-      setActiveIndex(Math.min(MILESTONES.length - 1, Math.max(0, idx)));
-      // update progress via CSS variable by setting state via style width later
-      const progressBar = containerRef.current?.querySelector<HTMLDivElement>("[data-progress]");
-      if (progressBar) {
-        progressBar.style.width = `${Math.round(ratio * 100)}%`;
-      }
-    };
+    const ctx = gsap.context(() => {
+      gsap.to(track, {
+        x: () => -totalScrollWidth,
+        ease: "none",
+        scrollTrigger: {
+          trigger: track,
+          start: "top top",
+          end: () => `+=${totalScrollWidth}`,
+          scrub: true,
+          pin: pinRef.current,
+          anticipatePin: 1,
+          onUpdate: (self) => {
+            const ratio = self.progress;
+            const progressBar = container.querySelector<HTMLDivElement>("[data-progress]");
+            if (progressBar) progressBar.style.width = `${Math.round(ratio * 100)}%`;
+            const idx = Math.round(ratio * (MILESTONES.length - 1));
+            setActiveIndex(Math.min(MILESTONES.length - 1, Math.max(0, idx)));
+          },
+        },
+      });
+    }, track);
 
-    // Attach to both the track and window to catch wheel events consistently
-    el.addEventListener("wheel", onWheel, { passive: false });
-    window.addEventListener("wheel", onWheel, { passive: false });
-    el.addEventListener("scroll", onScroll, { passive: true });
-
-    const onKey = (e: KeyboardEvent) => {
-      if (typeof window !== "undefined" && window.location.pathname !== "/about") return;
-      if (e.key === "ArrowRight") {
-        e.preventDefault();
-        el.scrollBy({ left: el.clientWidth, behavior: "smooth" });
-      } else if (e.key === "ArrowLeft") {
-        e.preventDefault();
-        el.scrollBy({ left: -el.clientWidth, behavior: "smooth" });
-      }
-    };
-    window.addEventListener("keydown", onKey, { passive: false });
-    onScroll();
-    return () => {
-      el.removeEventListener("wheel", onWheel as EventListener);
-      window.removeEventListener("wheel", onWheel as EventListener);
-      el.removeEventListener("scroll", onScroll as EventListener);
-      window.removeEventListener("keydown", onKey as EventListener);
-    };
+    return () => ctx.revert();
   }, []);
 
   // progress is now set by scroll handler directly via style width
@@ -185,11 +165,8 @@ export default function AboutPage() {
 
       {/* Horizontally scrollable panels */}
       <div className="w-full pb-24">
-        <div
-          ref={trackRef}
-          className="w-full max-w-4xl mx-auto overflow-x-auto overflow-y-hidden snap-x snap-mandatory no-scrollbar touch-pan-x"
-        >
-          <div className="flex">
+        <div ref={trackRef} className="w-full max-w-4xl mx-auto overflow-hidden">
+          <div className="flex will-change-transform">
             {MILESTONES.map((m, i) => (
               <div
                 key={m.id}
@@ -197,7 +174,7 @@ export default function AboutPage() {
                 ref={(el) => {
                   sectionsRef.current[i] = el;
                 }}
-                className="min-w-full min-h-[80vh] md:min-h-[90vh] snap-start flex flex-col justify-center gap-4 px-6"
+                className="min-w-full min-h-[80vh] md:min-h-[90vh] flex flex-col justify-center gap-4 px-6"
               >
                 <h2 className="text-2xl md:text-4xl font-extrabold">
                   {m.emoji} {m.title}
