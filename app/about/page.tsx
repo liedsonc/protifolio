@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Image from "next/image";
 
 type Milestone = {
   id: string;
@@ -161,7 +160,9 @@ export default function AboutPage() {
             <div
               key={m.id}
               data-index={i}
-              ref={(el) => (sectionsRef.current[i] = el)}
+              ref={(el) => {
+                sectionsRef.current[i] = el;
+              }}
               className="min-h-[85vh] md:min-h-[95vh] flex flex-col justify-center gap-4 px-6"
             >
               <h2 className="text-2xl md:text-4xl font-extrabold">
