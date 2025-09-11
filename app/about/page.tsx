@@ -65,12 +65,16 @@ export default function AboutPage() {
     if (!el) return;
 
     const onWheel = (e: WheelEvent) => {
-      // Always translate vertical wheel into horizontal once inside About
-      if (Math.abs(e.deltaY) >= 1) {
+      // Only hijack scrolling on the About route
+      if (typeof window !== "undefined" && window.location.pathname !== "/about") return;
+      // Normalize wheel delta across browsers (Firefox uses lines/pages)
+      const useY = Math.abs(e.deltaY) >= Math.abs(e.deltaX);
+      let delta = useY ? e.deltaY : e.deltaX;
+      if (e.deltaMode === 1) delta *= 16; // lines -> pixels
+      if (e.deltaMode === 2) delta *= el.clientHeight; // pages -> pixels
+      if (delta !== 0) {
         e.preventDefault();
-        el.scrollLeft += e.deltaY;
-      } else if (Math.abs(e.deltaX) >= 1) {
-        el.scrollLeft += e.deltaX;
+        el.scrollLeft += delta;
       }
     };
 
@@ -92,11 +96,24 @@ export default function AboutPage() {
     el.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("wheel", onWheel, { passive: false });
     el.addEventListener("scroll", onScroll, { passive: true });
+
+    const onKey = (e: KeyboardEvent) => {
+      if (typeof window !== "undefined" && window.location.pathname !== "/about") return;
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        el.scrollBy({ left: el.clientWidth, behavior: "smooth" });
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        el.scrollBy({ left: -el.clientWidth, behavior: "smooth" });
+      }
+    };
+    window.addEventListener("keydown", onKey, { passive: false });
     onScroll();
     return () => {
       el.removeEventListener("wheel", onWheel as EventListener);
       window.removeEventListener("wheel", onWheel as EventListener);
       el.removeEventListener("scroll", onScroll as EventListener);
+      window.removeEventListener("keydown", onKey as EventListener);
     };
   }, []);
 
@@ -170,7 +187,7 @@ export default function AboutPage() {
       <div className="w-full pb-24">
         <div
           ref={trackRef}
-          className="w-full max-w-4xl mx-auto overflow-x-auto overflow-y-hidden snap-x snap-mandatory no-scrollbar"
+          className="w-full max-w-4xl mx-auto overflow-x-auto overflow-y-hidden snap-x snap-mandatory no-scrollbar touch-pan-x"
         >
           <div className="flex">
             {MILESTONES.map((m, i) => (
