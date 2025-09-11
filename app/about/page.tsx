@@ -65,9 +65,12 @@ export default function AboutPage() {
     if (!el) return;
 
     const onWheel = (e: WheelEvent) => {
-      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+      // Always translate vertical wheel into horizontal once inside About
+      if (Math.abs(e.deltaY) >= 1) {
         e.preventDefault();
         el.scrollLeft += e.deltaY;
+      } else if (Math.abs(e.deltaX) >= 1) {
+        el.scrollLeft += e.deltaX;
       }
     };
 
@@ -85,11 +88,14 @@ export default function AboutPage() {
       }
     };
 
+    // Attach to both the track and window to catch wheel events consistently
     el.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("wheel", onWheel, { passive: false });
     el.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
     return () => {
       el.removeEventListener("wheel", onWheel as EventListener);
+      window.removeEventListener("wheel", onWheel as EventListener);
       el.removeEventListener("scroll", onScroll as EventListener);
     };
   }, []);
@@ -164,7 +170,7 @@ export default function AboutPage() {
       <div className="w-full pb-24">
         <div
           ref={trackRef}
-          className="w-full max-w-4xl mx-auto overflow-x-auto overflow-y-hidden snap-x snap-mandatory [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-foreground/30"
+          className="w-full max-w-4xl mx-auto overflow-x-auto overflow-y-hidden snap-x snap-mandatory no-scrollbar"
         >
           <div className="flex">
             {MILESTONES.map((m, i) => (

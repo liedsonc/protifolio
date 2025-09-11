@@ -14,9 +14,12 @@ export default function Home() {
   const router = useRouter();
 
   useEffect(() => {
+    let navigated = false;
     const onWheel = (e: WheelEvent) => {
-      // If user scrolls down significantly, navigate to about
-      if (e.deltaY > 30) {
+      if (navigated) return;
+      // Navigate on first meaningful downward gesture to create a single-page feel
+      if (e.deltaY > 24) {
+        navigated = true;
         router.push("/about");
       }
     };
