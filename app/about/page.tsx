@@ -61,7 +61,7 @@ export default function AboutPage() {
 
   const sectionsRef = useRef<(HTMLDivElement | null)[]>([]);
 
-  // GSAP ScrollTrigger: pin timeline, convert vertical scroll into horizontal progress
+  // GSAP ScrollTrigger: pin timeline+track, convert vertical scroll into horizontal progress
   useEffect(() => {
     if (typeof window === "undefined") return;
     gsap.registerPlugin(ScrollTrigger);
@@ -77,11 +77,11 @@ export default function AboutPage() {
         x: () => -totalScrollWidth,
         ease: "none",
         scrollTrigger: {
-          trigger: track,
+          trigger: pinRef.current!,
           start: "top top",
           end: () => `+=${totalScrollWidth}`,
           scrub: true,
-          pin: pinRef.current,
+          pin: true,
           anticipatePin: 1,
           onUpdate: (self) => {
             const ratio = self.progress;
@@ -92,7 +92,7 @@ export default function AboutPage() {
           },
         },
       });
-    }, track);
+    }, pinRef);
 
     return () => ctx.revert();
   }, []);
@@ -105,9 +105,9 @@ export default function AboutPage() {
 
   return (
     <div ref={containerRef} className="h-full w-full flex flex-col items-center">
-      {/* Sticky timeline header that pins while scrolling the about section */}
-      <div ref={pinRef} className="sticky top-0 z-10 w-full flex justify-center pt-16 pb-8 backdrop-blur-sm">
-        <div className="w-full max-w-3xl">
+      {/* Pinned section wrapper (header + horizontal track) */}
+      <div ref={pinRef} className="w-full">
+        <div className="w-full max-w-3xl mx-auto flex justify-center pt-16 pb-8 backdrop-blur-sm">
           <div className="relative px-6">
             {/* Titles above the line */}
             <div className="flex justify-between text-xs md:text-sm font-medium mb-2">
