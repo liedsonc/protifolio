@@ -1,6 +1,8 @@
-'use client';
+"use client";
 
 import { Montserrat } from "next/font/google";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 
 const montserrat = Montserrat({
   subsets: ['latin'],
@@ -9,8 +11,18 @@ const montserrat = Montserrat({
 })
 
 export default function Home() {
+  const router = useRouter();
 
-
+  useEffect(() => {
+    const onWheel = (e: WheelEvent) => {
+      // If user scrolls down significantly, navigate to about
+      if (e.deltaY > 30) {
+        router.push("/about");
+      }
+    };
+    window.addEventListener("wheel", onWheel, { passive: true });
+    return () => window.removeEventListener("wheel", onWheel as EventListener);
+  }, [router]);
 
   return (
     <div className={`flex flex-col h-full items-center justify-center ${montserrat.variable}`}>
