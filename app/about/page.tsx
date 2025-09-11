@@ -92,6 +92,16 @@ export default function AboutPage() {
           },
         },
       });
+
+      // Auto-kick horizontal progress if user arrived via scroll from Home
+      try {
+        if (sessionStorage.getItem("aboutAutoKick") === "1") {
+          sessionStorage.removeItem("aboutAutoKick");
+          // advance a little so the user immediately sees horizontal motion
+          ScrollTrigger.getAll().forEach((st) => st.update());
+          gsap.to(window, { scrollTo: { y: window.scrollY + 1 }, duration: 0 });
+        }
+      } catch {}
     }, pinRef);
 
     return () => ctx.revert();

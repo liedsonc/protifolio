@@ -19,11 +19,16 @@ export default function Home() {
       if (navigated) return;
       // Navigate on first meaningful downward gesture to create a single-page feel
       if (e.deltaY > 24) {
+        // carry intent across route so About can immediately scrub
+        try {
+          sessionStorage.setItem("aboutAutoKick", "1");
+        } catch {}
         navigated = true;
+        e.preventDefault();
         router.push("/about");
       }
     };
-    window.addEventListener("wheel", onWheel, { passive: true });
+    window.addEventListener("wheel", onWheel, { passive: false });
     return () => window.removeEventListener("wheel", onWheel as EventListener);
   }, [router]);
 
