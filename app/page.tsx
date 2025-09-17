@@ -1,6 +1,8 @@
-'use client';
+"use client";
 
 import { Montserrat } from "next/font/google";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 
 const montserrat = Montserrat({
   subsets: ['latin'],
@@ -9,8 +11,26 @@ const montserrat = Montserrat({
 })
 
 export default function Home() {
+  const router = useRouter();
 
-
+  useEffect(() => {
+    let navigated = false;
+    const onWheel = (e: WheelEvent) => {
+      if (navigated) return;
+      // Navigate on first meaningful downward gesture to create a single-page feel
+      if (e.deltaY > 24) {
+        // carry intent across route so About can immediately scrub
+        try {
+          sessionStorage.setItem("aboutAutoKick", "1");
+        } catch {}
+        navigated = true;
+        e.preventDefault();
+        router.push("/about");
+      }
+    };
+    window.addEventListener("wheel", onWheel, { passive: false });
+    return () => window.removeEventListener("wheel", onWheel as EventListener);
+  }, [router]);
 
   return (
     <div className={`flex flex-col h-full items-center justify-center ${montserrat.variable}`}>
